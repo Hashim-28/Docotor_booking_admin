@@ -11,6 +11,9 @@ class MockDataService extends ChangeNotifier {
       qualification: 'MBBS, MD',
       clinicAddress: '123 Health Ave, New York',
       fee: 1500,
+      email: 'sarah@doctor.com',
+      phoneNumber: '03001234567',
+      password: 'password123',
       isVerifiedWhatsApp: true,
       slots: [
         TimeSlot(time: '09:00 AM'),
@@ -26,6 +29,9 @@ class MockDataService extends ChangeNotifier {
       qualification: 'MBBS, FCPS',
       clinicAddress: '456 Skin Care St, Los Angeles',
       fee: 2000,
+      email: 'james@doctor.com',
+      phoneNumber: '03007654321',
+      password: 'password456',
       isVerifiedWhatsApp: true,
       slots: [
         TimeSlot(time: '10:00 AM'),
@@ -62,6 +68,14 @@ class MockDataService extends ChangeNotifier {
   void addDoctor(Doctor doctor) {
     _doctors.add(doctor);
     notifyListeners();
+  }
+
+  void updateDoctor(Doctor updatedDoctor) {
+    final index = _doctors.indexWhere((d) => d.id == updatedDoctor.id);
+    if (index != -1) {
+      _doctors[index] = updatedDoctor;
+      notifyListeners();
+    }
   }
 
   void toggleSlot(String doctorId, int slotIndex) {

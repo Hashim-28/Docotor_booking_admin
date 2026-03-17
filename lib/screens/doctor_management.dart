@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../services/mock_data_service.dart';
 import '../theme/app_theme.dart';
@@ -23,14 +24,24 @@ class DoctorManagement extends StatelessWidget {
                 itemCount: data.doctors.length,
                 itemBuilder: (context, index) {
                   final doctor = data.doctors[index];
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 16),
-                    decoration: BoxDecoration(
-                      color: AppTheme.surface,
-                      borderRadius: BorderRadius.circular(20),
-                      boxShadow: AppTheme.cardShadow,
-                    ),
-                    child: ListTile(
+                  return InkWell(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => AddDoctorScreen(doctor: doctor),
+                        ),
+                      );
+                    },
+                    borderRadius: BorderRadius.circular(20),
+                    child: Container(
+                      margin: const EdgeInsets.only(bottom: 16),
+                      decoration: BoxDecoration(
+                        color: AppTheme.surface,
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: AppTheme.cardShadow,
+                      ),
+                      child: ListTile(
                       contentPadding: const EdgeInsets.all(16),
                       leading: Container(
                         padding: const EdgeInsets.all(2),
@@ -73,14 +84,14 @@ class DoctorManagement extends StatelessWidget {
                               fontFamily: 'Poppins',
                             ),
                           ),
-                          const SizedBox(height: 2),
+                          const SizedBox(height: 4),
                           Row(
                             children: [
-                              const Icon(Icons.location_on, color: AppTheme.textLight, size: 12),
+                              const Icon(Icons.email_outlined, color: AppTheme.textLight, size: 12),
                               const SizedBox(width: 4),
                               Expanded(
                                 child: Text(
-                                  doctor.clinicAddress,
+                                  doctor.email,
                                   style: const TextStyle(
                                     color: AppTheme.textMedium,
                                     fontSize: 11,
@@ -94,40 +105,69 @@ class DoctorManagement extends StatelessWidget {
                           ),
                         ],
                       ),
-                      trailing: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
+                      trailing: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: doctor.isVerifiedWhatsApp
-                                  ? AppTheme.successColor.withOpacity(0.1)
-                                  : AppTheme.warningColor.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Icon(
-                              doctor.isVerifiedWhatsApp ? Icons.verified : Icons.pending,
-                              color: doctor.isVerifiedWhatsApp ? AppTheme.successColor : AppTheme.warningColor,
-                              size: 16,
-                            ),
+                          Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                decoration: BoxDecoration(
+                                  color: doctor.isVerifiedWhatsApp
+                                      ? AppTheme.successColor.withOpacity(0.1)
+                                      : AppTheme.warningColor.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Icon(
+                                  doctor.isVerifiedWhatsApp ? Icons.verified : Icons.pending,
+                                  color: doctor.isVerifiedWhatsApp ? AppTheme.successColor : AppTheme.warningColor,
+                                  size: 16,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Rs. ${doctor.fee.toInt()}',
+                                style: const TextStyle(
+                                  color: AppTheme.textDark,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13,
+                                  fontFamily: 'Poppins',
+                                ),
+                              ),
+                            ],
                           ),
-                          const SizedBox(height: 8),
-                          Text(
-                            'Rs. ${doctor.fee.toInt()}',
-                            style: const TextStyle(
-                              color: AppTheme.textDark,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                              fontFamily: 'Poppins',
-                            ),
+                          const SizedBox(width: 8),
+                          IconButton(
+                            onPressed: () {
+                              final credentials = "*Doctor Login Credentials*\n"
+                                  "Email: ${doctor.email}\n"
+                                  "Phone: ${doctor.phoneNumber}\n"
+                                  "Password: ${doctor.password}\n"
+                                  "App: Doctor Booking App";
+                              Clipboard.setData(ClipboardData(text: credentials));
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(
+                                  content: Text('Credentials for ${doctor.fullName} copied!'),
+                                  backgroundColor: AppTheme.primary,
+                                  behavior: SnackBarBehavior.floating,
+                                  duration: const Duration(seconds: 2),
+                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                                ),
+                              );
+                            },
+                            icon: const Icon(Icons.copy_rounded, color: AppTheme.primary, size: 20),
+                            tooltip: 'Copy Credentials',
                           ),
                         ],
                       ),
                     ),
-                  );
-                },
-              ),
+                  ),
+                );
+              },
             ),
+          ),
           ],
         ),
       ),

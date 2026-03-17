@@ -14,6 +14,9 @@ class Doctor {
   final String qualification;
   final String clinicAddress;
   final double fee;
+  final String email;
+  final String phoneNumber;
+  final String password;
   final List<TimeSlot> slots;
   final bool isVerifiedWhatsApp;
 
@@ -24,6 +27,9 @@ class Doctor {
     required this.qualification,
     required this.clinicAddress,
     required this.fee,
+    required this.email,
+    required this.phoneNumber,
+    required this.password,
     required this.slots,
     this.isVerifiedWhatsApp = false,
   });

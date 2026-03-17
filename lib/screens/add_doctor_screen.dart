@@ -5,7 +5,8 @@ import '../services/mock_data_service.dart';
 import '../theme/app_theme.dart';
 
 class AddDoctorScreen extends StatefulWidget {
-  const AddDoctorScreen({super.key});
+  final Doctor? doctor;
+  const AddDoctorScreen({super.key, this.doctor});
 
   @override
   State<AddDoctorScreen> createState() => _AddDoctorScreenState();
@@ -14,10 +15,14 @@ class AddDoctorScreen extends StatefulWidget {
 class _AddDoctorScreenState extends State<AddDoctorScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
+  final _emailController = TextEditingController();
+  final _phoneController = TextEditingController();
+  final _passwordController = TextEditingController();
   final _qualController = TextEditingController();
   final _addressController = TextEditingController();
   final _feeController = TextEditingController();
   String _selectedSpecialty = 'Cardiology';
+  bool _obscurePassword = true;
 
   final List<String> _specialties = [
     'Cardiology',
@@ -29,11 +34,29 @@ class _AddDoctorScreenState extends State<AddDoctorScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.doctor != null) {
+      _nameController.text = widget.doctor!.fullName;
+      _emailController.text = widget.doctor!.email;
+      _phoneController.text = widget.doctor!.phoneNumber;
+      _passwordController.text = widget.doctor!.password;
+      _qualController.text = widget.doctor!.qualification;
+      _addressController.text = widget.doctor!.clinicAddress;
+      _feeController.text = widget.doctor!.fee.toInt().toString();
+      _selectedSpecialty = widget.doctor!.specialty;
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppTheme.background,
       appBar: AppBar(
-        title: const Text('Add New Doctor', style: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.bold)),
+        title: Text(
+          widget.doctor == null ? 'Add New Doctor' : 'Edit Doctor Details',
+          style: const TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.bold),
+        ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new, size: 20),
           onPressed: () => Navigator.pop(context),
@@ -67,12 +90,12 @@ class _AddDoctorScreenState extends State<AddDoctorScreen> {
                           child: const Icon(Icons.medical_information_rounded, color: AppTheme.primary, size: 28),
                         ),
                         const SizedBox(width: 16),
-                        const Column(
+                        Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              'Professional Profile',
-                              style: TextStyle(
+                              widget.doctor == null ? 'Professional Profile' : 'Edit Profile Info',
+                              style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
                                 color: AppTheme.textDark,
@@ -80,8 +103,10 @@ class _AddDoctorScreenState extends State<AddDoctorScreen> {
                               ),
                             ),
                             Text(
-                              'Register new doctor credentials',
-                              style: TextStyle(
+                              widget.doctor == null 
+                                  ? 'Register new doctor credentials'
+                                  : 'Update doctor information',
+                              style: const TextStyle(
                                 fontSize: 13,
                                 color: AppTheme.textMedium,
                                 fontFamily: 'Poppins',
@@ -134,6 +159,81 @@ class _AddDoctorScreenState extends State<AddDoctorScreen> {
                       decoration: _buildInputDecoration('Enter fee amount', Icons.payments_outlined),
                       validator: (v) => v!.isEmpty ? 'Fee is required' : null,
                     ),
+                    const SizedBox(height: 32),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: AppTheme.primary.withOpacity(0.1),
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                          child: const Icon(Icons.vpn_key_rounded, color: AppTheme.primary, size: 28),
+                        ),
+                        const SizedBox(width: 16),
+                        const Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Login Credentials',
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold,
+                                color: AppTheme.textDark,
+                                fontFamily: 'Poppins',
+                              ),
+                            ),
+                            Text(
+                              'Set credentials for User App access',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: AppTheme.textMedium,
+                                fontFamily: 'Poppins',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
+                    _buildFieldTitle('Email Address'),
+                    TextFormField(
+                      controller: _emailController,
+                      keyboardType: TextInputType.emailAddress,
+                      style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
+                      decoration: _buildInputDecoration('Enter email address', Icons.email_outlined),
+                      validator: (v) => v!.isEmpty ? 'Email is required' : null,
+                    ),
+                    const SizedBox(height: 20),
+                    _buildFieldTitle('Phone Number'),
+                    TextFormField(
+                      controller: _phoneController,
+                      keyboardType: TextInputType.phone,
+                      style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
+                      decoration: _buildInputDecoration('Enter phone number', Icons.phone_outlined),
+                      validator: (v) => v!.isEmpty ? 'Phone number is required' : null,
+                    ),
+                    const SizedBox(height: 20),
+                    _buildFieldTitle('Set Password'),
+                    TextFormField(
+                      controller: _passwordController,
+                      obscureText: _obscurePassword,
+                      style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
+                      decoration: _buildInputDecoration(
+                        'Enter login password',
+                        Icons.lock_outline_rounded,
+                      ).copyWith(
+                        suffixIcon: IconButton(
+                          icon: Icon(
+                            _obscurePassword ? Icons.visibility_off : Icons.visibility,
+                            size: 20,
+                            color: AppTheme.primary.withOpacity(0.6),
+                          ),
+                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+                        ),
+                      ),
+                      validator: (v) => v!.length < 6 ? 'Password must be at least 6 characters' : null,
+                    ),
                   ],
                 ),
               ),
@@ -143,25 +243,38 @@ class _AddDoctorScreenState extends State<AddDoctorScreen> {
                 child: ElevatedButton(
                   onPressed: () {
                     if (_formKey.currentState!.validate()) {
-                      final newDoctor = Doctor(
-                        id: DateTime.now().millisecondsSinceEpoch.toString(),
+                      final updatedDoctor = Doctor(
+                        id: widget.doctor?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
                         fullName: _nameController.text,
                         specialty: _selectedSpecialty,
                         qualification: _qualController.text,
                         clinicAddress: _addressController.text,
                         fee: double.parse(_feeController.text),
-                        isVerifiedWhatsApp: true,
-                        slots: [
+                        email: _emailController.text,
+                        phoneNumber: _phoneController.text,
+                        password: _passwordController.text,
+                        isVerifiedWhatsApp: widget.doctor?.isVerifiedWhatsApp ?? true,
+                        slots: widget.doctor?.slots ?? [
                           TimeSlot(time: '09:00 AM'),
                           TimeSlot(time: '10:00 AM'),
                           TimeSlot(time: '11:00 AM'),
                         ],
                       );
-                      context.read<MockDataService>().addDoctor(newDoctor);
+                      
+                      if (widget.doctor == null) {
+                        context.read<MockDataService>().addDoctor(updatedDoctor);
+                      } else {
+                        context.read<MockDataService>().updateDoctor(updatedDoctor);
+                      }
+                      
                       Navigator.pop(context);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: const Text('Doctor registered successfully!'),
+                          content: Text(
+                            widget.doctor == null 
+                                ? 'Doctor registered successfully!' 
+                                : 'Doctor updated successfully!'
+                          ),
                           backgroundColor: AppTheme.successColor,
                           behavior: SnackBarBehavior.floating,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -176,14 +289,17 @@ class _AddDoctorScreenState extends State<AddDoctorScreen> {
                     elevation: 8,
                     shadowColor: AppTheme.primary.withOpacity(0.4),
                   ),
-                  child: const Row(
+                  child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.how_to_reg_rounded, color: Colors.white),
-                      SizedBox(width: 12),
+                      Icon(
+                        widget.doctor == null ? Icons.how_to_reg_rounded : Icons.save_rounded,
+                        color: Colors.white,
+                      ),
+                      const SizedBox(width: 12),
                       Text(
-                        'Confirm Registration',
-                        style: TextStyle(
+                        widget.doctor == null ? 'Confirm Registration' : 'Save Changes',
+                        style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
