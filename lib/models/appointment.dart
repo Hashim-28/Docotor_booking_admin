@@ -20,4 +20,19 @@ class Appointment {
     required this.dateTime,
     this.status = AppointmentStatus.pending,
   });
+
+  factory Appointment.fromJson(Map<String, dynamic> json) {
+    return Appointment(
+      id: json['id'],
+      doctorId: json['doctorId'],
+      doctorName: json['doctorName'],
+      patientName: json['patientName'],
+      patientCNIC: json['patientCNIC'],
+      dateTime: DateTime.parse(json['dateTime']),
+      status: AppointmentStatus.values.firstWhere(
+        (e) => e.name == json['status'],
+        orElse: () => AppointmentStatus.pending,
+      ),
+    );
+  }
 }

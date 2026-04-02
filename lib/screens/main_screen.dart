@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../screens/dashboard_overview.dart';
 import '../screens/doctor_management.dart';
-import '../screens/appointment_tracker.dart';
-import '../screens/slot_manager.dart';
+import '../screens/users_list_screen.dart';
+import '../screens/settings_screen.dart';
 import '../theme/app_theme.dart';
 
 class MainScreen extends StatefulWidget {
@@ -18,15 +18,15 @@ class _MainScreenState extends State<MainScreen> {
   final List<Widget> _screens = [
     const DashboardOverview(),
     const DoctorManagement(),
-    const SlotManager(),
-    const AppointmentTracker(),
+    const UsersListScreen(),
+    const SettingsScreen(),
   ];
 
   final List<String> _titles = [
     'Dashboard',
     'Doctors',
-    'Slots',
-    'Tickets',
+    'Users',
+    'Settings',
   ];
 
   @override
@@ -109,14 +109,14 @@ class _MainScreenState extends State<MainScreen> {
               label: 'Doctors',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.access_time_outlined),
-              activeIcon: Icon(Icons.access_time_filled),
-              label: 'Slots',
+              icon: Icon(Icons.group_outlined),
+              activeIcon: Icon(Icons.group_rounded),
+              label: 'Users',
             ),
             BottomNavigationBarItem(
-              icon: Icon(Icons.assignment_outlined),
-              activeIcon: Icon(Icons.assignment_rounded),
-              label: 'Tickets',
+              icon: Icon(Icons.settings_outlined),
+              activeIcon: Icon(Icons.settings_rounded),
+              label: 'Settings',
             ),
           ],
         ),

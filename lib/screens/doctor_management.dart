@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import '../services/mock_data_service.dart';
 import '../theme/app_theme.dart';
+import '../models/doctor.dart';
 import 'add_doctor_screen.dart';
 
 class DoctorManagement extends StatelessWidget {
@@ -42,132 +43,190 @@ class DoctorManagement extends StatelessWidget {
                         boxShadow: AppTheme.cardShadow,
                       ),
                       child: ListTile(
-                      contentPadding: const EdgeInsets.all(16),
-                      leading: Container(
-                        padding: const EdgeInsets.all(2),
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(color: AppTheme.primary.withOpacity(0.2), width: 2),
-                        ),
-                        child: CircleAvatar(
-                          radius: 28,
-                          backgroundColor: AppTheme.primary.withOpacity(0.1),
-                          child: Text(
-                            doctor.fullName.split(' ').last[0],
-                            style: const TextStyle(
-                              color: AppTheme.primary,
-                              fontWeight: FontWeight.bold,
-                              fontSize: 18,
-                              fontFamily: 'Poppins',
-                            ),
-                          ),
-                        ),
-                      ),
-                      title: Text(
-                        doctor.fullName,
-                        style: const TextStyle(
-                          color: AppTheme.textDark,
-                          fontWeight: FontWeight.w700,
-                          fontFamily: 'Poppins',
-                        ),
-                      ),
-                      subtitle: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          const SizedBox(height: 4),
-                          Text(
-                            doctor.specialty,
-                            style: const TextStyle(
-                              color: AppTheme.primary,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                              fontFamily: 'Poppins',
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Row(
-                            children: [
-                              const Icon(Icons.email_outlined, color: AppTheme.textLight, size: 12),
-                              const SizedBox(width: 4),
-                              Expanded(
+                        contentPadding: const EdgeInsets.all(16),
+                        leading: Stack(
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: BoxDecoration(
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                    color: AppTheme.primary.withOpacity(0.2),
+                                    width: 2),
+                              ),
+                              child: CircleAvatar(
+                                radius: 28,
+                                backgroundColor: doctor.isBlocked
+                                    ? Colors.grey.withOpacity(0.2)
+                                    : AppTheme.primary.withOpacity(0.1),
                                 child: Text(
-                                  doctor.email,
-                                  style: const TextStyle(
-                                    color: AppTheme.textMedium,
-                                    fontSize: 11,
+                                  doctor.fullName.split(' ').last[0],
+                                  style: TextStyle(
+                                    color: doctor.isBlocked
+                                        ? Colors.grey
+                                        : AppTheme.primary,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 18,
                                     fontFamily: 'Poppins',
                                   ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      trailing: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Column(
-                            mainAxisAlignment: MainAxisAlignment.center,
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
+                            ),
+                            if (doctor.isBlocked)
+                              Positioned(
+                                right: 0,
+                                bottom: 0,
+                                child: Container(
+                                  padding: const EdgeInsets.all(4),
+                                  decoration: const BoxDecoration(
+                                    color: Colors.red,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(Icons.block,
+                                      size: 12, color: Colors.white),
+                                ),
+                              ),
+                          ],
+                        ),
+                        title: Row(
+                          children: [
+                            Text(
+                              doctor.fullName,
+                              style: TextStyle(
+                                color: doctor.isBlocked
+                                    ? AppTheme.textMedium
+                                    : AppTheme.textDark,
+                                fontWeight: FontWeight.w700,
+                                fontFamily: 'Poppins',
+                                decoration: doctor.isBlocked
+                                    ? TextDecoration.lineThrough
+                                    : null,
+                              ),
+                            ),
+                            if (doctor.isBlocked) ...[
+                              const SizedBox(width: 8),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 6, vertical: 2),
                                 decoration: BoxDecoration(
-                                  color: doctor.isVerifiedWhatsApp
-                                      ? AppTheme.successColor.withOpacity(0.1)
-                                      : AppTheme.warningColor.withOpacity(0.1),
-                                  borderRadius: BorderRadius.circular(12),
+                                  color: Colors.red.withOpacity(0.1),
+                                  borderRadius: BorderRadius.circular(4),
                                 ),
-                                child: Icon(
-                                  doctor.isVerifiedWhatsApp ? Icons.verified : Icons.pending,
-                                  color: doctor.isVerifiedWhatsApp ? AppTheme.successColor : AppTheme.warningColor,
-                                  size: 16,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Rs. ${doctor.fee.toInt()}',
-                                style: const TextStyle(
-                                  color: AppTheme.textDark,
-                                  fontWeight: FontWeight.w700,
-                                  fontSize: 13,
-                                  fontFamily: 'Poppins',
+                                child: const Text(
+                                  'BLOCKED',
+                                  style: TextStyle(
+                                    color: Colors.red,
+                                    fontSize: 8,
+                                    fontWeight: FontWeight.bold,
+                                  ),
                                 ),
                               ),
                             ],
-                          ),
-                          const SizedBox(width: 8),
-                          IconButton(
-                            onPressed: () {
-                              final credentials = "*Doctor Login Credentials*\n"
-                                  "Email: ${doctor.email}\n"
-                                  "Phone: ${doctor.phoneNumber}\n"
-                                  "Password: ${doctor.password}\n"
-                                  "App: Doctor Booking App";
-                              Clipboard.setData(ClipboardData(text: credentials));
-                              ScaffoldMessenger.of(context).showSnackBar(
-                                SnackBar(
-                                  content: Text('Credentials for ${doctor.fullName} copied!'),
-                                  backgroundColor: AppTheme.primary,
-                                  behavior: SnackBarBehavior.floating,
-                                  duration: const Duration(seconds: 2),
-                                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          ],
+                        ),
+                        subtitle: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 4),
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                              children: [
+                                Text(
+                                  doctor.specialty,
+                                  style: TextStyle(
+                                    color: doctor.isBlocked
+                                        ? AppTheme.textLight
+                                        : AppTheme.primary,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    fontFamily: 'Poppins',
+                                  ),
                                 ),
-                              );
-                            },
-                            icon: const Icon(Icons.copy_rounded, color: AppTheme.primary, size: 20),
-                            tooltip: 'Copy Credentials',
-                          ),
-                        ],
+                                
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Row(
+                              children: [
+                                const Icon(Icons.email_outlined,
+                                    color: AppTheme.textLight, size: 12),
+                                const SizedBox(width: 4),
+                                Expanded(
+                                  child: Text(
+                                    doctor.email,
+                                    style: const TextStyle(
+                                      color: AppTheme.textMedium,
+                                      fontSize: 11,
+                                      fontFamily: 'Poppins',
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            IconButton(
+                              onPressed: () =>
+                                  _showDeleteConfirm(context, doctor),
+                              icon: const Icon(Icons.delete_outline_rounded,
+                                  color: Colors.redAccent, size: 20),
+                              tooltip: 'Delete Doctor',
+                            ),
+                            IconButton(
+                              onPressed: () => context
+                                  .read<MockDataService>()
+                                  .toggleDoctorBlock(doctor),
+                              icon: Icon(
+                                  doctor.isBlocked
+                                      ? Icons.block_flipped
+                                      : Icons.block,
+                                  color: doctor.isBlocked
+                                      ? Colors.red
+                                      : AppTheme.textLight,
+                                  size: 20),
+                              tooltip:
+                                  doctor.isBlocked ? 'Unblock' : 'Block',
+                            ),
+                            IconButton(
+                              onPressed: () {
+                                final credentials =
+                                    "*Doctor Login Credentials*\n"
+                                    "Email: ${doctor.email}\n"
+                                    "Phone: ${doctor.phoneNumber}\n"
+                                    "Password: ${doctor.password}\n"
+                                    "App: Doctor Booking App";
+                                Clipboard.setData(
+                                    ClipboardData(text: credentials));
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                        'Credentials for ${doctor.fullName} copied!'),
+                                    backgroundColor: AppTheme.primary,
+                                    behavior: SnackBarBehavior.floating,
+                                    duration: const Duration(seconds: 2),
+                                    shape: RoundedRectangleBorder(
+                                        borderRadius:
+                                            BorderRadius.circular(12)),
+                                  ),
+                                );
+                              },
+                              icon: const Icon(Icons.copy_rounded,
+                                  color: AppTheme.primary, size: 20),
+                              tooltip: 'Copy Credentials',
+                            ),
+                          ],
+                        ),
                       ),
                     ),
-                  ),
-                );
-              },
+                  );
+                },
+              ),
             ),
-          ),
           ],
         ),
       ),
@@ -178,8 +237,65 @@ class DoctorManagement extends StatelessWidget {
             MaterialPageRoute(builder: (context) => const AddDoctorScreen()),
           );
         },
-        label: const Text('Add Doctor', style: TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.w600)),
+        label: const Text('Add Doctor',
+            style:
+                TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.w600)),
         icon: const Icon(Icons.add),
+      ),
+    );
+  }
+
+  void _showDeleteConfirm(BuildContext context, Doctor doctor) {
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppTheme.surface,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Text('Delete Doctor',
+            style: TextStyle(
+                fontFamily: 'Poppins',
+                fontWeight: FontWeight.bold,
+                color: AppTheme.textDark)),
+        content: Text(
+            'Are you sure you want to delete ${doctor.fullName}? This action cannot be undone.',
+            style: const TextStyle(fontFamily: 'Poppins', color: AppTheme.textMedium)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('CANCEL',
+                style: TextStyle(
+                    fontFamily: 'Poppins', color: AppTheme.textMedium)),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Navigator.pop(context);
+              final error = await context
+                  .read<MockDataService>()
+                  .deleteDoctor(doctor.id);
+              if (error != null) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: Text(error), backgroundColor: Colors.red),
+                );
+              } else {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                      content: Text('Doctor deleted successfully'),
+                      backgroundColor: AppTheme.successColor),
+                );
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+            ),
+            child: const Text('DELETE',
+                style: TextStyle(
+                    fontFamily: 'Poppins',
+                    fontWeight: FontWeight.bold,
+                    color: Colors.white)),
+          ),
+        ],
       ),
     );
   }

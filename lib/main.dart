@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'theme/app_theme.dart';
 import 'services/mock_data_service.dart';
-import 'screens/main_screen.dart';
+import 'screens/login_screen.dart';
 
 void main() {
   runApp(
@@ -24,7 +24,7 @@ class DoctorAdminApp extends StatelessWidget {
       title: 'DocAdmin Dashboard',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
-      home: const MainScreen(),
+      home: const LoginScreen(),
     );
   }
 }

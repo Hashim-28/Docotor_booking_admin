@@ -19,32 +19,37 @@ class _AddDoctorScreenState extends State<AddDoctorScreen> {
   final _phoneController = TextEditingController();
   final _passwordController = TextEditingController();
   final _qualController = TextEditingController();
-  final _addressController = TextEditingController();
   final _feeController = TextEditingController();
-  String _selectedSpecialty = 'Cardiology';
+  String _selectedSpecialty = '';
+  String _selectedHospital = '';
   bool _obscurePassword = true;
-
-  final List<String> _specialties = [
-    'Cardiology',
-    'Dermatology',
-    'Neurology',
-    'Pediatrics',
-    'Orthopedics',
-    'General Physician'
-  ];
+  bool _isLoading = false;
 
   @override
   void initState() {
     super.initState();
+    final categoryNames = context.read<MockDataService>().categoryNames;
+    final hospitalNames = context.read<MockDataService>().hospitalNames;
     if (widget.doctor != null) {
       _nameController.text = widget.doctor!.fullName;
       _emailController.text = widget.doctor!.email;
       _phoneController.text = widget.doctor!.phoneNumber;
       _passwordController.text = widget.doctor!.password;
       _qualController.text = widget.doctor!.qualification;
-      _addressController.text = widget.doctor!.clinicAddress;
       _feeController.text = widget.doctor!.fee.toInt().toString();
       _selectedSpecialty = widget.doctor!.specialty;
+      _selectedHospital = widget.doctor!.hospitalName;
+    } else {
+      if (categoryNames.isNotEmpty) {
+        _selectedSpecialty = categoryNames.first;
+      } else {
+        _selectedSpecialty = 'General Physician';
+      }
+      if (hospitalNames.isNotEmpty) {
+        _selectedHospital = hospitalNames.first;
+      } else {
+        _selectedHospital = 'Unknown Hospital';
+      }
     }
   }
 
@@ -55,7 +60,10 @@ class _AddDoctorScreenState extends State<AddDoctorScreen> {
       appBar: AppBar(
         title: Text(
           widget.doctor == null ? 'Add New Doctor' : 'Edit Doctor Details',
-          style: const TextStyle(fontFamily: 'Poppins', fontWeight: FontWeight.bold),
+          style: const TextStyle(
+            fontFamily: 'Poppins',
+            fontWeight: FontWeight.bold,
+          ),
         ),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back_ios_new, size: 20),
@@ -87,14 +95,20 @@ class _AddDoctorScreenState extends State<AddDoctorScreen> {
                             color: AppTheme.primary.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: const Icon(Icons.medical_information_rounded, color: AppTheme.primary, size: 28),
+                          child: const Icon(
+                            Icons.medical_information_rounded,
+                            color: AppTheme.primary,
+                            size: 28,
+                          ),
                         ),
                         const SizedBox(width: 16),
                         Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              widget.doctor == null ? 'Professional Profile' : 'Edit Profile Info',
+                              widget.doctor == null
+                                  ? 'Professional Profile'
+                                  : 'Edit Profile Info',
                               style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
@@ -103,7 +117,7 @@ class _AddDoctorScreenState extends State<AddDoctorScreen> {
                               ),
                             ),
                             Text(
-                              widget.doctor == null 
+                              widget.doctor == null
                                   ? 'Register new doctor credentials'
                                   : 'Update doctor information',
                               style: const TextStyle(
@@ -120,43 +134,115 @@ class _AddDoctorScreenState extends State<AddDoctorScreen> {
                     _buildFieldTitle('Full Name'),
                     TextFormField(
                       controller: _nameController,
-                      style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
-                      decoration: _buildInputDecoration('Enter full name', Icons.person_outline),
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 14,
+                      ),
+                      decoration: _buildInputDecoration(
+                        'Enter full name',
+                        Icons.person_outline,
+                      ),
                       validator: (v) => v!.isEmpty ? 'Name is required' : null,
                     ),
                     const SizedBox(height: 20),
                     _buildFieldTitle('Specialty'),
-                    DropdownButtonFormField<String>(
-                      value: _selectedSpecialty,
-                      style: const TextStyle(fontFamily: 'Poppins', fontSize: 14, color: AppTheme.textDark),
-                      decoration: _buildInputDecoration('Select specialty', Icons.medical_services_outlined),
-                      items: _specialties.map((s) => DropdownMenuItem(value: s, child: Text(s))).toList(),
-                      onChanged: (v) => setState(() => _selectedSpecialty = v!),
+                    Consumer<MockDataService>(
+                      builder: (context, mockData, child) {
+                        final categoryNames = mockData.categoryNames;
+                        if (!categoryNames.contains(_selectedSpecialty)) {
+                          _selectedSpecialty = categoryNames.isNotEmpty
+                              ? categoryNames.first
+                              : 'General Physician';
+                        }
+
+                        return DropdownButtonFormField<String>(
+                          value: categoryNames.contains(_selectedSpecialty)
+                              ? _selectedSpecialty
+                              : null,
+                          style: const TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 14,
+                            color: AppTheme.textDark,
+                          ),
+                          decoration: _buildInputDecoration(
+                            'Select specialty',
+                            Icons.medical_services_outlined,
+                          ),
+                          items: categoryNames
+                              .map(
+                                (s) => DropdownMenuItem(value: s, child: Text(s)),
+                              )
+                              .toList(),
+                          onChanged: (v) => setState(() => _selectedSpecialty = v!),
+                          validator: (v) =>
+                              v == null ? 'Specialty is required' : null,
+                        );
+                      },
                     ),
                     const SizedBox(height: 20),
                     _buildFieldTitle('Qualifications'),
                     TextFormField(
                       controller: _qualController,
-                      style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
-                      decoration: _buildInputDecoration('e.g. MBBS, MD', Icons.school_outlined),
-                      validator: (v) => v!.isEmpty ? 'Qualifications are required' : null,
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 14,
+                      ),
+                      decoration: _buildInputDecoration(
+                        'e.g. MBBS, MD',
+                        Icons.school_outlined,
+                      ),
+                      validator: (v) =>
+                          v!.isEmpty ? 'Qualifications are required' : null,
                     ),
                     const SizedBox(height: 20),
-                    _buildFieldTitle('Clinic Address'),
-                    TextFormField(
-                      controller: _addressController,
-                      maxLines: 2,
-                      style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
-                      decoration: _buildInputDecoration('Enter full address', Icons.location_on_outlined),
-                      validator: (v) => v!.isEmpty ? 'Address is required' : null,
+                    _buildFieldTitle('Hospital'),
+                    Consumer<MockDataService>(
+                      builder: (context, mockData, child) {
+                        final hospitalNames = mockData.hospitalNames;
+                        if (!hospitalNames.contains(_selectedHospital)) {
+                          _selectedHospital = hospitalNames.isNotEmpty
+                              ? hospitalNames.first
+                              : 'Unknown Hospital';
+                        }
+
+                        return DropdownButtonFormField<String>(
+                          value: hospitalNames.contains(_selectedHospital)
+                              ? _selectedHospital
+                              : null,
+                          style: const TextStyle(
+                            fontFamily: 'Poppins',
+                            fontSize: 14,
+                            color: AppTheme.textDark,
+                          ),
+                          decoration: _buildInputDecoration(
+                            'Select hospital',
+                            Icons.local_hospital_outlined,
+                          ),
+                          items: hospitalNames
+                              .map(
+                                (h) => DropdownMenuItem(value: h, child: Text(h)),
+                              )
+                              .toList(),
+                          onChanged: (v) => setState(() => _selectedHospital = v!),
+                          validator: (v) =>
+                              v == null ? 'Hospital is required' : null,
+                        );
+                      },
                     ),
                     const SizedBox(height: 20),
                     _buildFieldTitle('Consultation Fee (PKR)'),
                     TextFormField(
                       controller: _feeController,
                       keyboardType: TextInputType.number,
-                      style: const TextStyle(fontFamily: 'Poppins', fontSize: 14, fontWeight: FontWeight.bold),
-                      decoration: _buildInputDecoration('Enter fee amount', Icons.payments_outlined),
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 14,
+                        fontWeight: FontWeight.bold,
+                      ),
+                      decoration: _buildInputDecoration(
+                        'Enter fee amount',
+                        Icons.payments_outlined,
+                      ),
                       validator: (v) => v!.isEmpty ? 'Fee is required' : null,
                     ),
                     const SizedBox(height: 32),
@@ -168,7 +254,11 @@ class _AddDoctorScreenState extends State<AddDoctorScreen> {
                             color: AppTheme.primary.withOpacity(0.1),
                             borderRadius: BorderRadius.circular(16),
                           ),
-                          child: const Icon(Icons.vpn_key_rounded, color: AppTheme.primary, size: 28),
+                          child: const Icon(
+                            Icons.vpn_key_rounded,
+                            color: AppTheme.primary,
+                            size: 28,
+                          ),
                         ),
                         const SizedBox(width: 16),
                         const Column(
@@ -200,8 +290,14 @@ class _AddDoctorScreenState extends State<AddDoctorScreen> {
                     TextFormField(
                       controller: _emailController,
                       keyboardType: TextInputType.emailAddress,
-                      style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
-                      decoration: _buildInputDecoration('Enter email address', Icons.email_outlined),
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 14,
+                      ),
+                      decoration: _buildInputDecoration(
+                        'Enter email address',
+                        Icons.email_outlined,
+                      ),
                       validator: (v) => v!.isEmpty ? 'Email is required' : null,
                     ),
                     const SizedBox(height: 20),
@@ -209,30 +305,47 @@ class _AddDoctorScreenState extends State<AddDoctorScreen> {
                     TextFormField(
                       controller: _phoneController,
                       keyboardType: TextInputType.phone,
-                      style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
-                      decoration: _buildInputDecoration('Enter phone number', Icons.phone_outlined),
-                      validator: (v) => v!.isEmpty ? 'Phone number is required' : null,
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 14,
+                      ),
+                      decoration: _buildInputDecoration(
+                        'Enter phone number',
+                        Icons.phone_outlined,
+                      ),
+                      validator: (v) =>
+                          v!.isEmpty ? 'Phone number is required' : null,
                     ),
                     const SizedBox(height: 20),
                     _buildFieldTitle('Set Password'),
                     TextFormField(
                       controller: _passwordController,
                       obscureText: _obscurePassword,
-                      style: const TextStyle(fontFamily: 'Poppins', fontSize: 14),
-                      decoration: _buildInputDecoration(
-                        'Enter login password',
-                        Icons.lock_outline_rounded,
-                      ).copyWith(
-                        suffixIcon: IconButton(
-                          icon: Icon(
-                            _obscurePassword ? Icons.visibility_off : Icons.visibility,
-                            size: 20,
-                            color: AppTheme.primary.withOpacity(0.6),
-                          ),
-                          onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
-                        ),
+                      style: const TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 14,
                       ),
-                      validator: (v) => v!.length < 6 ? 'Password must be at least 6 characters' : null,
+                      decoration:
+                          _buildInputDecoration(
+                            'Enter login password',
+                            Icons.lock_outline_rounded,
+                          ).copyWith(
+                            suffixIcon: IconButton(
+                              icon: Icon(
+                                _obscurePassword
+                                    ? Icons.visibility_off
+                                    : Icons.visibility,
+                                size: 20,
+                                color: AppTheme.primary.withOpacity(0.6),
+                              ),
+                              onPressed: () => setState(
+                                () => _obscurePassword = !_obscurePassword,
+                              ),
+                            ),
+                          ),
+                      validator: (v) => v!.length < 6
+                          ? 'Password must be at least 6 characters'
+                          : null,
                     ),
                   ],
                 ),
@@ -241,51 +354,100 @@ class _AddDoctorScreenState extends State<AddDoctorScreen> {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
-                  onPressed: () {
-                    if (_formKey.currentState!.validate()) {
-                      final updatedDoctor = Doctor(
-                        id: widget.doctor?.id ?? DateTime.now().millisecondsSinceEpoch.toString(),
-                        fullName: _nameController.text,
-                        specialty: _selectedSpecialty,
-                        qualification: _qualController.text,
-                        clinicAddress: _addressController.text,
-                        fee: double.parse(_feeController.text),
-                        email: _emailController.text,
-                        phoneNumber: _phoneController.text,
-                        password: _passwordController.text,
-                        isVerifiedWhatsApp: widget.doctor?.isVerifiedWhatsApp ?? true,
-                        slots: widget.doctor?.slots ?? [
-                          TimeSlot(time: '09:00 AM'),
-                          TimeSlot(time: '10:00 AM'),
-                          TimeSlot(time: '11:00 AM'),
-                        ],
-                      );
-                      
-                      if (widget.doctor == null) {
-                        context.read<MockDataService>().addDoctor(updatedDoctor);
-                      } else {
-                        context.read<MockDataService>().updateDoctor(updatedDoctor);
-                      }
-                      
-                      Navigator.pop(context);
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        SnackBar(
-                          content: Text(
-                            widget.doctor == null 
-                                ? 'Doctor registered successfully!' 
-                                : 'Doctor updated successfully!'
-                          ),
-                          backgroundColor: AppTheme.successColor,
-                          behavior: SnackBarBehavior.floating,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                        ),
-                      );
-                    }
-                  },
+                  onPressed: _isLoading
+                      ? null
+                      : () async {
+                          if (_formKey.currentState!.validate()) {
+                            setState(() => _isLoading = true);
+                            try {
+                              final updatedDoctor = Doctor(
+                                id: widget.doctor?.id ??
+                                    DateTime.now().millisecondsSinceEpoch.toString(),
+                                userId: widget.doctor?.userId ?? 0,
+                                fullName: _nameController.text,
+                                specialty: _selectedSpecialty,
+                                qualification: _qualController.text,
+                                hospitalId: widget.doctor?.hospitalId,
+                                hospitalName: _selectedHospital,
+                                fee: double.parse(_feeController.text),
+                                email: _emailController.text,
+                                phoneNumber: _phoneController.text,
+                                password: _passwordController.text,
+                                isVerifiedWhatsApp:
+                                    widget.doctor?.isVerifiedWhatsApp ?? true,
+                                slots: widget.doctor?.slots ??
+                                    [
+                                      TimeSlot(time: '09:00 AM'),
+                                      TimeSlot(time: '10:00 AM'),
+                                      TimeSlot(time: '11:00 AM'),
+                                    ],
+                              );
+
+                              String? error;
+                              if (widget.doctor == null) {
+                                error = await context
+                                    .read<MockDataService>()
+                                    .addDoctor(updatedDoctor);
+                              } else {
+                                error = await context
+                                    .read<MockDataService>()
+                                    .updateDoctor(updatedDoctor);
+                              }
+
+                              if (mounted) {
+                                setState(() => _isLoading = false);
+                                if (error == null) {
+                                  Navigator.pop(context);
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(
+                                        widget.doctor == null
+                                            ? 'Doctor registered successfully!'
+                                            : 'Doctor updated successfully!',
+                                      ),
+                                      backgroundColor: AppTheme.successColor,
+                                      behavior: SnackBarBehavior.floating,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                  );
+                                } else {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text(error),
+                                      backgroundColor: AppTheme.errorColor,
+                                      behavior: SnackBarBehavior.floating,
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                    ),
+                                  );
+                                }
+                              }
+                            } catch (e) {
+                              if (mounted) {
+                                setState(() => _isLoading = false);
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text('An unexpected error occurred: $e'),
+                                    backgroundColor: AppTheme.errorColor,
+                                    behavior: SnackBarBehavior.floating,
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                  ),
+                                );
+                              }
+                            }
+                          }
+                        },
                   style: ElevatedButton.styleFrom(
                     backgroundColor: AppTheme.primary,
                     padding: const EdgeInsets.symmetric(vertical: 20),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(20),
+                    ),
                     elevation: 8,
                     shadowColor: AppTheme.primary.withOpacity(0.4),
                   ),
@@ -293,19 +455,32 @@ class _AddDoctorScreenState extends State<AddDoctorScreen> {
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
                       Icon(
-                        widget.doctor == null ? Icons.how_to_reg_rounded : Icons.save_rounded,
+                        widget.doctor == null
+                            ? Icons.how_to_reg_rounded
+                            : Icons.save_rounded,
                         color: Colors.white,
                       ),
                       const SizedBox(width: 12),
-                      Text(
-                        widget.doctor == null ? 'Confirm Registration' : 'Save Changes',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
-                          fontFamily: 'Poppins',
-                        ),
-                      ),
+                      _isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : Text(
+                              widget.doctor == null
+                                  ? 'Confirm Registration'
+                                  : 'Save Changes',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.white,
+                                fontFamily: 'Poppins',
+                              ),
+                            ),
                     ],
                   ),
                 ),
@@ -347,7 +522,11 @@ class _AddDoctorScreenState extends State<AddDoctorScreen> {
   InputDecoration _buildInputDecoration(String hint, IconData icon) {
     return InputDecoration(
       hintText: hint,
-      prefixIcon: Icon(icon, size: 20, color: AppTheme.primary.withOpacity(0.6)),
+      prefixIcon: Icon(
+        icon,
+        size: 20,
+        color: AppTheme.primary.withOpacity(0.6),
+      ),
       filled: true,
       fillColor: AppTheme.background.withOpacity(0.5),
       contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),

@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import '../services/mock_data_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/stats_card.dart';
-import '../models/appointment.dart';
+import 'todays_tickets_screen.dart';
 
 class DashboardOverview extends StatelessWidget {
   const DashboardOverview({super.key});
@@ -62,7 +62,7 @@ class DashboardOverview extends StatelessWidget {
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        '${data.totalDoctors} doctors · ${data.appointmentsToday} today',
+                        '${data.totalDoctors} doctors · ${data.availableDoctorsToday} available today',
                         style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 12,
@@ -99,26 +99,38 @@ class DashboardOverview extends StatelessWidget {
               const SizedBox(width: 10),
               Expanded(
                 child: StatsCard(
-                  title: "Today's",
-                  value: '${data.appointmentsToday}',
-                  icon: Icons.calendar_today_rounded,
+                  title: 'Available Today',
+                  value: '${data.availableDoctorsToday}',
+                  icon: Icons.event_available_rounded,
                   color: const Color(0xFF5C6BC0),
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const TodaysTicketsScreen()),
+                    );
+                  },
                 ),
               ),
               const SizedBox(width: 10),
               Expanded(
                 child: StatsCard(
-                  title: 'Pending',
-                  value: '${data.pendingVerifications}',
-                  icon: Icons.pending_actions_rounded,
+                  title: "Today's Tickets",
+                  value: '${data.todayTicketsCount}',
+                  icon: Icons.confirmation_number_rounded,
                   color: AppTheme.warningColor,
+                  onTap: () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const TodaysTicketsScreen()),
+                    );
+                  },
                 ),
               ),
             ],
           ),
           const SizedBox(height: 20),
 
-          // Recent Activity
+          // Available Doctors Today
           Container(
             decoration: BoxDecoration(
               color: AppTheme.surface,
@@ -134,7 +146,7 @@ class DashboardOverview extends StatelessWidget {
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       const Text(
-                        'Recent Activity',
+                        'Available Doctors Today',
                         style: TextStyle(
                           color: AppTheme.textDark,
                           fontSize: 16,
@@ -149,7 +161,7 @@ class DashboardOverview extends StatelessWidget {
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: Text(
-                          '${data.appointments.length} total',
+                          '${data.todayDoctorsData.length} total',
                           style: const TextStyle(
                             color: AppTheme.primary,
                             fontSize: 11,
@@ -162,81 +174,92 @@ class DashboardOverview extends StatelessWidget {
                   ),
                 ),
                 const Divider(height: 1, color: Color(0xFFE2E8F0)),
-                ListView.separated(
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  itemCount: data.appointments.length,
-                  separatorBuilder: (_, __) => const Divider(height: 1, color: Color(0xFFE2E8F0)),
-                  itemBuilder: (context, index) {
-                    final a = data.appointments[index];
-                    final isConfirmed = a.status == AppointmentStatus.confirmed;
-                    return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 42,
-                            height: 42,
-                            decoration: BoxDecoration(
-                              color: AppTheme.primary.withOpacity(0.1),
-                              borderRadius: BorderRadius.circular(12),
+                data.todayDoctorsData.isEmpty
+                    ? const Padding(
+                        padding: EdgeInsets.all(24.0),
+                        child: Center(
+                          child: Text(
+                            'No doctors scheduled for today',
+                            style: TextStyle(
+                              color: AppTheme.textMedium,
+                              fontFamily: 'Poppins',
                             ),
-                            child: const Icon(Icons.event_rounded, color: AppTheme.primary, size: 22),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                        ),
+                      )
+                    : ListView.separated(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: data.todayDoctorsData.length,
+                        separatorBuilder: (_, __) => const Divider(height: 1, color: Color(0xFFE2E8F0)),
+                        itemBuilder: (context, index) {
+                          final doc = data.todayDoctorsData[index];
+                          final appointmentsCount = (doc['today_appointments'] as List?)?.length ?? 0;
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            child: Row(
                               children: [
-                                Text(
-                                  a.patientName,
-                                  style: const TextStyle(
-                                    color: AppTheme.textDark,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w600,
-                                    fontFamily: 'Poppins',
+                                Container(
+                                  width: 48,
+                                  height: 48,
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.primary.withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(12),
                                   ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                  child: const Icon(Icons.person_outline, color: AppTheme.primary, size: 24),
                                 ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  a.doctorName,
-                                  style: const TextStyle(
-                                    color: AppTheme.textMedium,
-                                    fontSize: 12,
-                                    fontFamily: 'Poppins',
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        doc['name'] ?? 'Unknown',
+                                        style: const TextStyle(
+                                          color: AppTheme.textDark,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                          fontFamily: 'Poppins',
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${doc['category'] ?? 'General'} • ${doc['hospital'] ?? ''}',
+                                        style: const TextStyle(
+                                          color: AppTheme.textMedium,
+                                          fontSize: 12,
+                                          fontFamily: 'Poppins',
+                                        ),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                      ),
+                                    ],
                                   ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(width: 8),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.successColor.withOpacity(0.12),
+                                    borderRadius: BorderRadius.circular(20),
+                                  ),
+                                  child: Text(
+                                    '$appointmentsCount Appts',
+                                    style: const TextStyle(
+                                      color: AppTheme.successColor,
+                                      fontSize: 10,
+                                      fontWeight: FontWeight.w700,
+                                      fontFamily: 'Poppins',
+                                    ),
+                                  ),
                                 ),
                               ],
                             ),
-                          ),
-                          const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                            decoration: BoxDecoration(
-                              color: isConfirmed
-                                  ? AppTheme.successColor.withOpacity(0.12)
-                                  : AppTheme.warningColor.withOpacity(0.12),
-                              borderRadius: BorderRadius.circular(20),
-                            ),
-                            child: Text(
-                              a.status.name.toUpperCase(),
-                              style: TextStyle(
-                                color: isConfirmed ? AppTheme.successColor : AppTheme.warningColor,
-                                fontSize: 10,
-                                fontWeight: FontWeight.w700,
-                                fontFamily: 'Poppins',
-                              ),
-                            ),
-                          ),
-                        ],
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
               ],
             ),
           ),
